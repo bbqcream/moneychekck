@@ -39,6 +39,7 @@ export type Item = {
   kind: ItemKind;
   priority?: SpendingPriority;
   amount: RangeAmount;
+  actualWon?: Won;
   note?: string;
   afterEventId: string;
   order: number;

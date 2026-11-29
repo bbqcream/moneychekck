@@ -42,6 +42,11 @@ function testCloud(initial: Snapshot) {
 }
 
 describe("계획 백업", () => {
+  it("구매확정 금액을 저장하고 잘못된 금액은 거절한다", () => {
+    const scenario = { ...paycheck, items: [{ ...paycheck.items[1], actualWon: 123456 }] };
+    expect(parsePlanDocument(serializePlanData({ scenarios: [scenario] })).scenarios[0].items[0].actualWon).toBe(123456);
+    expect(() => parsePlanDocument(serializePlanData({ scenarios: [{ ...scenario, items: [{ ...scenario.items[0], actualWon: -1 }] }] }))).toThrow();
+  });
   const currentBalance = { amount: 123456, recordedAt: "2026-11-20T00:00:00.000Z" };
 
   it("교통비 계산 설정을 기존 고정 금액과 함께 백업한다", () => {

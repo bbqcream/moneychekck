@@ -27,6 +27,7 @@ function isItem(value: unknown): value is Item {
   if (!isRecord(value) || !isText(value.id) || !isText(value.label) || !isAmount(value.amount) ||
     !itemKinds.some((kind) => kind === value.kind) || !isText(value.afterEventId) ||
     !isUnsignedInteger(value.order) || (value.note !== undefined && typeof value.note !== "string") ||
+    (value.actualWon !== undefined && (value.kind !== "expense" || !isUnsignedInteger(value.actualWon))) ||
     (value.priority !== undefined && !isSpendingPriority(value.priority))) return false;
   const repeat = value.repetition;
   return repeat === undefined || (isRecord(repeat) && (repeat.unit === "daily" || repeat.unit === "monthly") &&

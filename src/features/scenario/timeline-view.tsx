@@ -79,10 +79,11 @@ function EventGroup({ group, edits, drag, openMove }: {
                     {(monthlyRuleId && monthlyItemLabels[item.kind]) || kindLabels[item.kind]}
                   </span>
                   {item.priority && <span className="badge badge-kind">{priorityLabels[item.priority]}</span>}
+                  {item.actualWon !== undefined && <span className="badge badge-good">구매확정</span>}
                   {budgetDeferred && <span className="badge badge-warn">예산 초과</span>}
                 </div>
                 <p className="meta">
-                  계획 금액 {formatRange(amount)}만원
+                  {item.actualWon === undefined ? "계획 금액 " + formatRange(amount) + "만원" : "실제 구매금액 " + formatRange(amount) + "만원 · 계획 " + formatRange(item.amount) + "만원"}
                   {item.repetition && (
                     " · " + formatRange(item.amount) + "만원 × " + item.repetition.count +
                     (item.repetition.unit === "daily" ? "일" : "개월")

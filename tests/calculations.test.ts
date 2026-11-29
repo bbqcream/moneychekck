@@ -67,6 +67,13 @@ describe("월별 보기", () => {
 });
 
 describe("잔액 타임라인", () => {
+  it("구매확정 금액으로 이후 잔액을 다시 계산하고 메모에 표시한다", () => {
+    const scenario = { ...paycheck, items: paycheck.items.map((item, index) => index === 2 ? { ...item, actualWon: 61000 } : item) };
+    const timeline = calculateTimeline(scenario);
+    expect(timeline.groups[0].items[2].amount).toEqual({ min: 61000, max: 61000 });
+    expect(timeline.groups[0].items[2].balance).toMatchObject({ best: 379000, worst: 379000 });
+    expect(formatMemo(timeline)).toContain("구매확정");
+  });
   it("예산순은 고정지출과 최대 가격을 반영해 감당 가능한 항목을 기존 우선순위대로 먼저 보여준다", () => {
     const event = { ...paycheck.events[0], date: "2027-01-10", amount: { min: 100000, max: 110000 } };
     const rows = [
