@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateTimeline } from "@/lib/calc/balance";
+import { previewPostponedPurchases } from "@/lib/calc/monthly-overview";
 import { splitSavingsAmount } from "@/lib/calc/monthly";
 import { eventPlanningMonth, stepMonth, summarizeMonth } from "@/lib/calc/monthly-overview";
 import { getMonthlyWorkspace } from "@/features/scenario/monthly-workspace";
@@ -12,6 +13,24 @@ import { formatMemo } from "@/features/export/memo";
 import { analyzeSavings } from "@/lib/calc/savings-advice";
 import type { PayEvent } from "@/types/scenario";
 import { paycheck } from "./fixtures/paycheck";
+
+it("선택한 달의 구매만 미뤄 금액 범위의 양쪽 잔액을 각각 계산한다", () => {
+  const timeline = calculateTimeline(paycheck);
+  const first = timeline.groups[0];
+  const month = first.event.date!.slice(0, 7);
+  const purchase = first.items.find(({ amount }) => amount.min !== amount.max)!;
+  const preview = previewPostponedPurchases(timeline, month, new Set([purchase.item.id]));
+  expect(preview.purchases.some(({ item }) => item.id === purchase.item.id)).toBe(true);
+  expect(preview.balance).toEqual({
+    best: BigInt(timeline.finalBalance.best + purchase.amount.min),
+    worst: BigInt(timeline.finalBalance.worst + purchase.amount.max),
+  });
+  expect(previewPostponedPurchases(timeline, "2099-01", new Set([purchase.item.id])).purchases).toEqual([]);
+  const bought = calculateTimeline({
+    ...paycheck, items: paycheck.items.map((item) => item.id === purchase.item.id ? { ...item, actualWon: 65000 } : item),
+  });
+  expect(previewPostponedPurchases(bought, month, new Set([purchase.item.id])).purchases.some(({ item }) => item.id === purchase.item.id)).toBe(false);
+});
 
 const grant: PayEvent = {
   id: "grant",

@@ -18,6 +18,7 @@ import { MonthlyRules } from "./monthly-rules";
 import { MonthlySalaryCard } from "./monthly-salary-card";
 import { getMonthlyWorkspace } from "./monthly-workspace";
 import { NameDialog } from "./name-dialog";
+import { PurchasePreview } from "./purchase-preview";
 
 const updatedDate = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
 export function Dashboard({ month, setMonth, initialDetailId }: { month: string; setMonth: (month: string) => void; initialDetailId?: string }) {
@@ -76,11 +77,11 @@ export function Dashboard({ month, setMonth, initialDetailId }: { month: string;
 
   return (
     <>
-      <div className="page-heading"><h1>월별 가계 계획</h1></div>
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
         <MonthlyOverview timeline={timeline} month={month} setMonth={selectMonth} pending={pending} />
         <CurrentBalanceCard />
       </div>
+      {timeline && <PurchasePreview key={month + base?.id} timeline={timeline} month={month} />}
       <Editor key={month} mode="base" month={month} scenario={base} />
       <section className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="고정 월급·지출·저축">
         <MonthlySalaryCard key={"salary-" + base?.id} scenario={base} month={month} />

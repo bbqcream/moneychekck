@@ -40,3 +40,18 @@ export function summarizeMonth(timeline: Timeline, month: string) {
   }
   return { income, spending, savings, closing, count };
 }
+
+export function previewPostponedPurchases(timeline: Timeline, month: string, postponed: ReadonlySet<string>) {
+  const { closing } = summarizeMonth(timeline, month);
+  const purchases = timeline.groups.filter(({ event }) => event.date?.startsWith(month))
+    .flatMap(({ items }) => items.filter(({ item, monthlyRuleId }) =>
+      item.kind === "expense" && item.actualWon === undefined && !monthlyRuleId));
+  const kept = { min: 0n, max: 0n };
+  for (const { item, amount } of purchases) {
+    if (!postponed.has(item.id)) continue;
+    kept.min += BigInt(amount.min);
+    kept.max += BigInt(amount.max);
+  }
+  const balance = closing && { best: BigInt(closing.best) + kept.min, worst: BigInt(closing.worst) + kept.max };
+  return { purchases, kept, balance };
+}
