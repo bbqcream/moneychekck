@@ -147,6 +147,20 @@ describe("잔액 타임라인", () => {
     expect(groups[1].items.at(-1)?.balance.worst).toBe(groups[1].balance.worst - 319110);
   });
 
+  it("월급 고정액 저축은 월급에 연결하고 비율 방식으로 변경해도 각 달에 한 번씩 적용한다", () => {
+    const scenario = {
+      ...paycheck, items: [], events: [],
+      monthlySalary: { label: "월급", amount: 1000000, day: 10, startMonth: "2027-01", endMonth: "2027-03" },
+      monthlySavings: [{
+        id: "salary-saving", label: "월급 저축", allocation: { savingsPercent: 100, savingsLabel: "저축", investmentLabel: "투자" },
+        rates: [{ startMonth: "2027-01", salaryAmountWon: 300000 }, { startMonth: "2027-03", salaryPercent: 20 }],
+      }],
+    };
+    const { groups } = calculateTimeline(scenario);
+    expect(groups.map(({ items }) => items.map(({ amount }) => amount.min))).toEqual([[300000], [300000], [200000]]);
+    expect(groups.map(({ items }) => items[0].balance.worst)).toEqual([700000, 1400000, 2200000]);
+  });
+
   it("월급을 지정한 달마다 확실한 입금으로 반영하고 짧은 달에는 말일에 넣는다", () => {
     const scenario = {
       ...paycheck, events: [grant], items: [],

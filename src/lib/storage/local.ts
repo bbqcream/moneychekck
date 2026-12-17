@@ -39,7 +39,7 @@ function hasUniqueIds(values: { id: string }[]) {
 }
 
 function isMonthlyRate(value: unknown): value is MonthlyRate {
-  return isRecord(value) && value.salaryPercent === undefined && value.commute === undefined && typeof value.startMonth === "string" && isMonth(value.startMonth) && isAmount(value.amount);
+  return isRecord(value) && value.salaryPercent === undefined && value.salaryAmountWon === undefined && value.commute === undefined && typeof value.startMonth === "string" && isMonth(value.startMonth) && isAmount(value.amount);
 }
 
 function hasMonthlyRates<T extends { startMonth: string }>(value: unknown, isRate: (rate: unknown) => rate is T) {
@@ -62,7 +62,8 @@ function isMonthlyRule(value: unknown): value is MonthlyRule {
 function isMonthlySavingRate(value: unknown): value is MonthlySavingRate {
   return isMonthlyRate(value) || (isRecord(value) && value.amount === undefined && value.commute === undefined &&
     typeof value.startMonth === "string" && isMonth(value.startMonth) &&
-    isUnsignedInteger(value.salaryPercent) && value.salaryPercent <= 100);
+    ((isUnsignedInteger(value.salaryPercent) && value.salaryPercent <= 100 && value.salaryAmountWon === undefined) ||
+      (isUnsignedInteger(value.salaryAmountWon) && value.salaryPercent === undefined)));
 }
 
 function isMonthlySaving(value: unknown): value is MonthlySaving {

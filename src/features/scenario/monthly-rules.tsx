@@ -69,9 +69,11 @@ export function MonthlyRules({ scenario, kind, month, collapsible = false }: {
                 {[...rule.rates].sort((a, b) => a.startMonth.localeCompare(b.startMonth)).map((rate) => (
                   <div key={rate.startMonth} className="my-1">
                     {"salaryPercent" in rate ? <p className="meta">{rate.startMonth}부터 세후 고정 월급의 {rate.salaryPercent}%</p> :
+                      "salaryAmountWon" in rate ? <p className="meta">{rate.startMonth}부터 고정 월급에서 {formatRange({ min: rate.salaryAmountWon, max: rate.salaryAmountWon })}만원</p> :
                       "commute" in rate ? <p className="meta">{rate.startMonth}부터 교통비 자동 계산</p> :
                         <p className="meta">{rate.startMonth}부터 월 {formatRange(rate.amount)}만원</p>}
                     {allocation && ("amount" in rate ? <AllocationAmounts amount={rate.amount} allocation={allocation} /> :
+                      "salaryAmountWon" in rate ? <AllocationAmounts amount={{ min: rate.salaryAmountWon, max: rate.salaryAmountWon }} allocation={allocation} /> :
                       <p className="meta">저축 {allocation.savingsPercent}% · 투자 {100 - allocation.savingsPercent}%</p>)}
                   </div>
                 ))}

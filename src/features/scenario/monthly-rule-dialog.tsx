@@ -3,14 +3,14 @@ import { Dialog } from "@/components/dialog";
 import { FormActions } from "@/components/form-actions";
 import { RangeFields } from "@/components/range-fields";
 import { isCommuteFare, isMonth } from "@/lib/calc/monthly";
-import { parseRange, parseScaled } from "@/lib/calc/money";
+import { parseManwon, parseRange, parseScaled, toManwonInput } from "@/lib/calc/money";
 import { createId } from "@/lib/create-id";
 import { isSpendingPriority, type CommuteFare, type MonthlyExpenseRate, type MonthlyRule, type MonthlyRuleKind, type MonthlySaving, type MonthlySavingRate, type SavingsAllocation } from "@/types/scenario";
 import { monthlyRuleLabels } from "./labels";
 import { PriorityField } from "./priority-field";
 
 type Rate = MonthlyExpenseRate | MonthlySavingRate;
-type RateBasis = "fixed" | "salary" | "commute";
+type RateBasis = "fixed" | "salary" | "salaryAmount" | "commute";
 
 export function MonthlyRuleDialog({ kind, rule, month, onSave, onClose }: {
   kind: MonthlyRuleKind;
@@ -20,7 +20,7 @@ export function MonthlyRuleDialog({ kind, rule, month, onSave, onClose }: {
   onClose: () => void;
 }) {
   const [rows, setRows] = useState<{ key: number; rate?: Rate; basis: RateBasis }[]>(() =>
-    rule ? rule.rates.map((rate, key) => ({ key, rate, basis: "salaryPercent" in rate ? "salary" : "commute" in rate ? "commute" : "fixed" })) : [{ key: 0, basis: "fixed" }],
+    rule ? rule.rates.map((rate, key) => ({ key, rate, basis: "salaryPercent" in rate ? "salary" : "salaryAmountWon" in rate ? "salaryAmount" : "commute" in rate ? "commute" : "fixed" })) : [{ key: 0, basis: "fixed" }],
   );
   const initialAllocation = rule && "allocation" in rule ? rule.allocation : undefined;
   const [ratioInput, setRatioInput] = useState(String(initialAllocation?.savingsPercent ?? 100));
@@ -57,6 +57,10 @@ export function MonthlyRuleDialog({ kind, rule, month, onSave, onClose }: {
         const salaryPercent = parseScaled(String(data.get("salaryPercent-" + key) ?? ""), 0);
         if (salaryPercent === null || salaryPercent > 100) return setError("월급에서 모을 비율을 0~100 사이의 정수로 입력해 주세요.");
         rates.push({ startMonth, salaryPercent });
+      } else if (basis === "salaryAmount") {
+        const salaryAmountWon = parseManwon(String(data.get("salaryAmount-" + key) ?? ""));
+        if (salaryAmountWon === null) return setError("월급에서 모을 금액을 만원 단위로 입력해 주세요.");
+        rates.push({ startMonth, salaryAmountWon });
       } else if (basis === "commute") {
         const oneWayWon = parseScaled(String(data.get("oneWayWon-" + key) ?? ""), 0);
         const extraWon = parseScaled(String(data.get("extraWon-" + key) ?? ""), 0);
@@ -82,7 +86,7 @@ export function MonthlyRuleDialog({ kind, rule, month, onSave, onClose }: {
       priority: isSpendingPriority(priority) ? priority : undefined,
     };
     const issue = onSave(allocation
-      ? { ...fields, rates: rates.filter((rate): rate is MonthlySavingRate => "amount" in rate || "salaryPercent" in rate), allocation }
+      ? { ...fields, rates: rates.filter((rate): rate is MonthlySavingRate => "amount" in rate || "salaryPercent" in rate || "salaryAmountWon" in rate), allocation }
       : { ...fields, rates: rates.filter((rate): rate is MonthlyExpenseRate => "amount" in rate || "commute" in rate) });
     if (issue) setError(issue);
     else onClose();
@@ -121,15 +125,18 @@ export function MonthlyRuleDialog({ kind, rule, month, onSave, onClose }: {
             <label className="field">월 금액 계산 방식
               <select name={"rateBasis-" + key} value={basis} onChange={(event) => {
                 const basis = event.target.value;
-                if (basis === "fixed" || basis === "salary" || basis === "commute") {
+                if (basis === "fixed" || basis === "salary" || basis === "salaryAmount" || basis === "commute") {
                   setRows(rows.map((row) => row.key === key ? { ...row, basis } : row));
                 }
               }}>
                 <option value="fixed">금액 직접 입력</option>
-                {saving ? <option value="salary">월급의 일정 비율</option> : <option value="commute">교통비 자동 계산</option>}
+                {saving ? <><option value="salaryAmount">월급에서 일정 금액</option><option value="salary">월급의 일정 비율</option></> : <option value="commute">교통비 자동 계산</option>}
               </select>
             </label>
-            {basis === "salary" ? <label className="field">월급에서 모을 비율 (%)
+            {basis === "salaryAmount" ? <label className="field">월급에서 모을 금액 (만원)
+              <input name={"salaryAmount-" + key} inputMode="decimal" placeholder="예: 20" defaultValue={rate && "salaryAmountWon" in rate ? toManwonInput(rate.salaryAmountWon) : undefined} required />
+              <span className="meta">그달 고정 월급 입금에 연결돼요. 월급보다 커도 잔액 부족으로 표시해요.</span>
+            </label> : basis === "salary" ? <label className="field">월급에서 모을 비율 (%)
               <input name={"salaryPercent-" + key} inputMode="numeric" placeholder="예: 20" defaultValue={rate && "salaryPercent" in rate ? rate.salaryPercent : undefined} required />
               <span className="meta">그달 세후 고정 월급을 기준으로 계산해요.</span>
             </label> : basis === "commute" ? <CommuteFields rowKey={key} fare={rate && "commute" in rate ? rate.commute : undefined} /> :

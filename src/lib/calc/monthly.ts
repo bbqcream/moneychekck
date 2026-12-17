@@ -121,11 +121,12 @@ export function monthlyItems(scenario: Scenario, events: PayEvent[], salaryEvent
     for (const saving of scenario.monthlySavings ?? []) {
       const rate = rateForMonth(saving.rates, month);
       if (!rate) continue;
-      const target = "salaryPercent" in rate ? salaryByMonth.get(month) : event;
+      const salaryBased = "salaryPercent" in rate || "salaryAmountWon" in rate;
+      const target = salaryBased ? salaryByMonth.get(month) : event;
       if (!target) continue;
       const amount = "salaryPercent" in rate
         ? percentAmount(applyTax(target.amount, scenario.taxMode, scenario.customTaxBasisPoints), rate.salaryPercent)
-        : rate.amount;
+        : "salaryAmountWon" in rate ? { min: rate.salaryAmountWon, max: rate.salaryAmountWon } : rate.amount;
       const { savingsPercent, savingsLabel, investmentLabel } = saving.allocation;
       const { savings, investment } = splitSavingsAmount(amount, savingsPercent);
       add(target, saving, "saving", savingsLabel, savings);
